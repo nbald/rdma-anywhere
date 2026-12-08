@@ -122,6 +122,8 @@ cat > "$IOREG_NONE" <<'EOF'
 +-o Root  <class IORegistryEntry, id 0x100000100, retain 25>
   +-o J274AP  <class IOPlatformExpertDevice, id 0x100000110, registered, matched, active, busy 0, retain 30>
 EOF
+# Include a raw non-UTF-8 byte as ioreg -l can emit on macOS so UTF-8 locales exercise LC_ALL=C handling
+printf '      "sample-property" = "\377"\n' >> "$IOREG_NONE"
 cat "$IOREG_NONE" > "$IOREG_SERVICE"
 cat >> "$IOREG_SERVICE" <<'EOF'
     +-o ai_maurienne_rdma_anywhere_tb_Lane0  <class ai_maurienne_rdma_anywhere_tb_Lane0, id 0x100000a00, registered, matched, active, busy 0, retain 8>

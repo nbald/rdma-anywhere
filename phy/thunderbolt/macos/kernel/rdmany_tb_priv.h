@@ -52,6 +52,13 @@
 #include <IOKit/IOTimerEventSource.h>
 #include <IOKit/IOWorkLoop.h>
 #include <IOKit/IOLib.h>
+#if defined(__MAC_OS_X_VERSION_MAX_ALLOWED) && __MAC_OS_X_VERSION_MAX_ALLOWED >= 270000
+/* MacOSX 27.2 SDK omits these typedefs from IOPMAssertionTypes.h while
+ * RootDomain.h still references them; older SDKs define them in RootDomain.h. */
+typedef uint64_t IOPMDriverAssertionID;
+typedef uint64_t IOPMDriverAssertionType;
+typedef uint32_t IOPMDriverAssertionLevel;
+#endif
 #include <IOKit/pwr_mgt/RootDomain.h>
 #include <libkern/c++/OSBoolean.h>
 #include <libkern/c++/OSNumber.h>

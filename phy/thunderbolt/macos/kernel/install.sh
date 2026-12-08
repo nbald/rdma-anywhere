@@ -85,7 +85,7 @@ exe_sum() {	# <bundle>: the SHA-256 of its executable
 registry_scan() {
 	out=$(ioreg -l -w0 -p IOService 2>/dev/null) || return 1
 	[ -n "$out" ] || return 1
-	printf '%s\n' "$out" | awk -v a="$ID" -v p="$CLASS_PREFIX" '
+	printf '%s\n' "$out" | LC_ALL=C awk -v a="$ID" -v p="$CLASS_PREFIX" '
 		/\+-o / {
 			d = index($0, "+-o")
 			if (own && d <= od)
@@ -121,21 +121,23 @@ registry_scan() {
 # Stops the script while a process holds a user client of the extension, and says which.
 refuse_if_clients() {
 	scan=$(registry_scan) || die "the I/O registry could not be read (ioreg): nothing done"
-	held=$(printf '%s\n' "$scan" | grep '^client ' || true)
+	held=$(printf '%s\n' "$scan" | LC_ALL=C awk '/^client /') ||
+		die "could not filter I/O registry clients: nothing done"
 	if [ -n "$held" ]; then
 		echo "$ME: processes hold user clients of the extension; nothing done:" >&2
-		printf '%s\n' "$held" | sed 's/^client /  /' >&2
+		printf '%s\n' "$held" | LC_ALL=C sed 's/^client /  /' >&2
 		exit 1
 	fi
 }
 
 # Stops the script while the extension has a service: a cable to another host is up.
 refuse_if_links() {
-	svc=$(printf '%s\n' "$scan" | grep '^service ' | sort -u || true)
+	svc=$(printf '%s\n' "$scan" | LC_ALL=C awk '/^service /') ||
+		die "could not filter I/O registry services: nothing done"
 	if [ -n "$svc" ]; then
 		echo "$ME: the extension has services, so a cable to another host is up; unplug this Mac's cables to" >&2
 		echo "other hosts (at the Mac's end), then run this again. Nothing done. Services:" >&2
-		printf '%s\n' "$svc" | sed 's/^service /  /' >&2
+		printf '%s\n' "$svc" | LC_ALL=C sort -u | LC_ALL=C sed 's/^service /  /' >&2
 		exit 1
 	fi
 }
