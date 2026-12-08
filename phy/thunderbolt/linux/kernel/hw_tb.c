@@ -228,12 +228,14 @@ static u32 tb_iommu(struct lcore_pos *pos)
 	return d->type == IOMMU_DOMAIN_IDENTITY ? RDMANY_TB_IOMMU_IDENTITY : RDMANY_TB_IOMMU_TRANSLATED;
 }
 
+#ifndef RING_FLAG_NO_INTERRUPT
 /* The receive ring is given a poll callback so that, should its interrupt
  * ever fire, the stock driver masks it and calls this instead of scheduling
  * its own work. Nothing to do: the process polls the descriptors. */
 static void tb_start_poll(void *data)
 {
 }
+#endif
 
 /* a DMA range that reaches 4 GiB or above */
 static bool tb_dma_high(dma_addr_t at, size_t len)
@@ -337,8 +339,19 @@ static int tb_lane_alloc(struct lcore_lane *ln)
 	tl->tx = tb_ring_alloc_tx(tl->nhi, -1, ln->ring_size, flags | ((ln->e2e & 1) ? RING_FLAG_E2E : 0));
 	if (!tl->tx)
 		goto err;
-	tl->rx = tb_ring_alloc_rx(tl->nhi, -1, ln->ring_size, flags | ((ln->e2e & 2) ? RING_FLAG_E2E : 0),
-				  tl->tx->hop, RDMANYK_SOF_MASK, RDMANYK_EOF_MASK, tb_start_poll, tl);
+#ifdef RING_FLAG_NO_INTERRUPT
+	/* RING_FLAG_NO_INTERRUPT skips ring IRQ setup and forbids a
+	 * start_poll callback in drivers/thunderbolt/nhi.c. */
+	tl->rx = tb_ring_alloc_rx(tl->nhi, -1, ln->ring_size,
+				  flags | ((ln->e2e & 2) ? RING_FLAG_E2E : 0),
+				  tl->tx->hop, RDMANYK_SOF_MASK,
+				  RDMANYK_EOF_MASK, NULL, NULL);
+#else
+	tl->rx = tb_ring_alloc_rx(tl->nhi, -1, ln->ring_size,
+				  flags | ((ln->e2e & 2) ? RING_FLAG_E2E : 0),
+				  tl->tx->hop, RDMANYK_SOF_MASK,
+				  RDMANYK_EOF_MASK, tb_start_poll, tl);
+#endif
 	if (!tl->rx)
 		goto err;
 	ret = tb_alloc_hop(tl->xd, ln->hop_out, true);

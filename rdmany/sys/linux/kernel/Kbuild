@@ -19,6 +19,11 @@ ccflags-y += $(shell grep -q 'struct pci_dev \*pdev;' $(tb-header) 2>/dev/null &
 ib-header := $(srctree)/include/rdma/ib_verbs.h
 ccflags-y += $(shell grep -q 'struct ib_dmah' $(ib-header) 2>/dev/null && echo -DRDMANYK_HAS_DMAH)
 
+# Linux 7.2 replaced ib_umem_get() with ib_umem_get_va() taking the same
+# arguments: probe the header so 7.2+, backports and older kernels all build.
+umem-header := $(srctree)/include/rdma/ib_umem.h
+ccflags-y += $(shell grep -qw ib_umem_get_va $(umem-header) 2>/dev/null && echo -DRDMANYK_HAS_UMEM_GET_VA)
+
 # The testing form (make TESTING=1, which passes RDMANYK_TESTING=1): test-only switches (RDMANY_TESTING), never in the
 # plain build.
 ccflags-y += $(if $(filter 1,$(RDMANYK_TESTING)),-DRDMANY_TESTING)

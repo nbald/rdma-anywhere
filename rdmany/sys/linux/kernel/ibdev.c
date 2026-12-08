@@ -1662,7 +1662,11 @@ static struct ib_mr *rdmanyk_reg_user_mr(struct ib_pd *pd, u64 start, u64 length
 		kfree(mr);
 		return ERR_PTR(-ENOMEM);
 	}
+#ifdef RDMANYK_HAS_UMEM_GET_VA
+	mr->pin->umem = ib_umem_get_va(pd->device, start, length, access);
+#else
 	mr->pin->umem = ib_umem_get(pd->device, start, length, access);
+#endif
 	if (IS_ERR(mr->pin->umem)) {
 		ret = PTR_ERR(mr->pin->umem);
 		goto err_pin;
